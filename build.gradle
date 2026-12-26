@@ -1,0 +1,86 @@
+buildscript {
+    repositories {
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+apply plugin: 'org.spongepowered.mixin'
+
+group = 'id.fathi.raybridge'
+version = project.mod_version
+base { archivesName = "raybridge-forge-${minecraft_version}" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            mods { raybridge { source sourceSets.main } }
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'raybridge.refmap.json'
+    config 'raybridge.mixins.json'
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test { useJUnitPlatform() }
+
+// Library native hasil build C++ diletakkan di native-bin/<platform>/ lalu masuk ke jar.
+def windowsDll = file('native-bin/windows-x64/raybridge_native.dll')
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') { expand version: project.version }
+    from('native-bin') { into 'natives'; include '**/*.dll', '**/*.so' }
+}
+
+tasks.register('checkNatives') {
+    def missing = !windowsDll.exists() && !project.hasProperty('allowMissingNatives')
+    doLast {
+        if (missing) {
+            throw new GradleException("${windowsDll} belum ada. Bangun native dulu (lihat docs/PANDUAN.md), "
+                    + "atau pakai -PallowMissingNatives untuk mengecek kompilasi Java saja.")
+        }
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    dependsOn 'checkNatives'
+    from('LICENSE', 'NOTICE.md')
+    manifest {
+        attributes([
+                'Specification-Title'   : 'raybridge',
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.version,
+                'MixinConfigs'          : 'raybridge.mixins.json'
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

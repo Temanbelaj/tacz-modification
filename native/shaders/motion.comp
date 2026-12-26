@@ -1,0 +1,53 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Motion vector per piksel untuk DLSS: posisi piksel di frame lalu dikurangi posisi sekarang,
+// satuan piksel resolusi render, y ke bawah, TANPA jitter.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 1) uniform sampler2D depthPacked;  // < 0 = piksel tangan/senjata
+layout(set = 0, binding = 2) uniform sampler2D depthStatic;  // depth sebelum entity digambar
+layout(set = 0, binding = 3, rg16f) uniform writeonly image2D outMotion;
+layout(set = 0, binding = 4, r32f) uniform writeonly image2D outDepth;
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, ivec2(u.sizes.xy)))) return;
+
+    float depth = texelFetch(depthPacked, p, 0).r;
+    if (depth < 0.0) {
+        // Senjata/tangan menempel pada kamera, jadi dianggap diam di layar.
+        imageStore(outMotion, p, vec4(0.0));
+        imageStore(outDepth, p, vec4(-depth));
+        return;
+    }
+    imageStore(outDepth, p, vec4(depth));
+
+    vec2 pixel = vec2(p) + 0.5;
+    vec3 world = worldFromDepth(pixel, depth);
+    vec3 prevWorld = world;
+
+    bool sky = depth >= 1.0;
+    if (!sky) {
+        prevWorld += u.camDelta.xyz;
+        bool dynamicPixel = !hasFlag(FLAG_STATIC_DEPTH) || depth < texelFetch(depthStatic, p, 0).r;
+        if (dynamicPixel) {
+            for (int i = 0; i < u.ints.y; i++) {
+                vec3 lo = u.boxes[i * 3].xyz;
+                vec3 hi = u.boxes[i * 3 + 1].xyz;
+                if (all(greaterThanEqual(world, lo)) && all(lessThanEqual(world, hi))) {
+                    prevWorld -= u.boxes[i * 3 + 2].xyz;
+                    break;
+                }
+            }
+        }
+    }
+
+    vec4 cur = u.viewProj * vec4(world, 1.0);
+    vec4 prev = u.prevViewProj * vec4(prevWorld, 1.0);
+    vec2 motion = vec2(0.0);
+    if (prev.w > 1e-4 && cur.w > 1e-4) {
+        motion = pixelFromClip(prev) - pixelFromClip(cur);
+    }
+    imageStore(outMotion, p, vec4(motion, 0.0, 0.0));
+}

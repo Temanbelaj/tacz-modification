@@ -1,0 +1,18 @@
+{
+  "raybridge.config.title": "Raybridge: DLSS and ray tracing",
+  "raybridge.config.dlss": "NVIDIA DLSS",
+  "raybridge.config.mode": "DLSS mode",
+  "raybridge.config.mip_bias": "Soften distant textures",
+  "raybridge.config.dynamic": "Dynamic resolution (test)",
+  "raybridge.config.target_fps": "Dynamic target FPS",
+  "raybridge.config.shaderpack": "DLSS with shaderpack (test)",
+  "raybridge.config.rt": "Ray tracing",
+  "raybridge.config.shadows": "Shadows",
+  "raybridge.config.ao": "Ambient occlusion",
+  "raybridge.config.gi": "Global illumination",
+  "raybridge.config.reflections": "Water reflections",
+  "raybridge.config.radius": "RT radius (chunks)",
+  "key.categories.raybridge": "Raybridge",
+  "key.raybridge.toggle_dlss": "Toggle DLSS",
+  "key.raybridge.toggle_rt": "Toggle ray tracing"
+}

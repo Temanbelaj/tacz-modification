@@ -1,0 +1,56 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Menggabungkan hasil RT dengan gambar raster Minecraft, sebelum DLSS.
+// Minecraft tidak menyediakan albedo terpisah, jadi pencahayaan diterapkan sebagai rasio.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 1) uniform sampler2D colorTex;
+layout(set = 0, binding = 2) uniform sampler2D lightTex;
+layout(set = 0, binding = 3) uniform sampler2D sunTex;
+layout(set = 0, binding = 4) uniform sampler2D metaTex;
+layout(set = 0, binding = 5) uniform sampler2D reflectTex;
+layout(set = 0, binding = 6) uniform sampler2D gbuffer;
+layout(set = 0, binding = 7) uniform sampler2D motionTex;
+layout(set = 0, binding = 8) uniform sampler2D depthTex;
+layout(set = 0, binding = 9, rgba16f) uniform writeonly image2D outColor;
+
+vec3 debugView(ivec2 p, int mode, vec3 color) {
+    if (mode == 1) { vec2 m = texelFetch(motionTex, p, 0).rg; return vec3(0.5 + m * 0.05, 0.5); }
+    if (mode == 2) { vec3 w = worldFromDepth(vec2(p) + 0.5, texelFetch(depthTex, p, 0).r); return vec3(fract(length(w) / 16.0)); }
+    if (!hasFlag(FLAG_RT)) return color;
+    vec4 g = texelFetch(gbuffer, p, 0);
+    if (mode == 3) return g.w > 0.0 ? g.xyz * 0.5 + 0.5 : vec3(0.0);
+    if (mode == 4) return vec3(texelFetch(lightTex, p, 0).a);
+    if (mode == 5) return vec3(texelFetch(sunTex, p, 0).r);
+    if (mode == 6) return toGamma(texelFetch(lightTex, p, 0).rgb);
+    if (mode == 7) { vec4 r = texelFetch(reflectTex, p, 0); return toGamma(r.rgb) * step(0.001, r.a); }
+    if (mode == 8) return vec3(texelFetch(metaTex, p, 0).g, texelFetch(sunTex, p, 0).g / 32.0, 0.0);
+    return color;
+}
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, ivec2(u.sizes.xy)))) return;
+
+    vec3 color = texelFetch(colorTex, p, 0).rgb;
+    // Tekstur RT hanya boleh dibaca kalau RT aktif; selain itu yang terpasang tekstur dummy 1x1.
+    if (hasFlag(FLAG_RT) && texelFetch(gbuffer, p, 0).w > 0.0) {
+        vec4 light = texelFetch(lightTex, p, 0);
+        vec4 meta = texelFetch(metaTex, p, 0);
+        float sun = texelFetch(sunTex, p, 0).r;
+        vec4 refl = texelFetch(reflectTex, p, 0);
+
+        float skyL = lightCurve(meta.b);
+        float vanillaLight = clamp(skyL * max(u.sunDir.w, 0.15) + lightCurve(meta.a) + 0.03, 0.08, 1.0);
+        float shadow = 1.0 - u.rt0.w * u.sunDir.w * skyL * (1.0 - sun);
+        float ao = mix(1.0, light.a, u.rt0.y);
+
+        vec3 lin = toLinear(color);
+        lin = lin * (shadow * ao) + (lin / vanillaLight) * light.rgb * u.rt0.z;
+        lin = mix(lin, refl.rgb, clamp(refl.a, 0.0, 1.0));
+        color = toGamma(min(lin, vec3(1.0)));
+    }
+    if (u.anchor.w != 0) color = clamp(debugView(p, u.anchor.w, color), 0.0, 1.0);
+    imageStore(outColor, p, vec4(color, 1.0));
+}

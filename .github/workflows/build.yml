@@ -1,0 +1,60 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Library native (Windows, MSVC, DLSS SDK resmi)
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ambil DLSS SDK dari github.com/NVIDIA/DLSS
+        shell: pwsh
+        run: ./scripts/get-dlss-sdk.ps1
+      - name: Bangun raybridge_native.dll
+        shell: pwsh
+        run: |
+          cmake -S native -B build/native -A x64 "-DNGX_SDK_DIR=$($PWD.Path.Replace('\', '/'))/third_party/dlss"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build/native --config Release --target raybridge_native --parallel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --install build/native --config Release --prefix native-bin/windows-x64
+      - uses: actions/upload-artifact@v6
+        with:
+          name: native-windows-x64
+          path: native-bin/windows-x64/raybridge_native.dll
+          if-no-files-found: error
+
+  mod:
+    name: Mod Forge (.jar)
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: native-windows-x64
+          path: native-bin/windows-x64
+      - name: Uji dan bangun jar
+        run: sh ./gradlew build --stacktrace
+      - uses: actions/upload-artifact@v6
+        with:
+          name: raybridge-mod
+          path: build/libs/raybridge-forge-*.jar
+          if-no-files-found: error

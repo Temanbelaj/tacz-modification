@@ -1,0 +1,8 @@
+.gradle/
+build/
+run/
+native-bin/*
+!native-bin/README.md
+third_party/
+*.dll
+*.so

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "id.fathi.raybridge.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "raybridge.refmap.json",
+  "client": [
+    "GameRendererMixin",
+    "LevelRendererMixin",
+    "MinecraftAccessor",
+    "RenderTargetMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

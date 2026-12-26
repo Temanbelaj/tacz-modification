@@ -1,0 +1,56 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Filter spasial a-trous 5x5 yang berhenti di tepi normal dan bidang.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 1) uniform sampler2D inLight;
+layout(set = 0, binding = 2) uniform sampler2D inSun;
+layout(set = 0, binding = 3) uniform sampler2D gbuffer;
+layout(set = 0, binding = 4, rgba16f) uniform writeonly image2D outLight;
+layout(set = 0, binding = 5, rg16f) uniform writeonly image2D outSun;
+layout(push_constant) uniform Push { int stepSize; } push;
+
+const float KERNEL[3] = float[3](0.375, 0.25, 0.0625);
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = ivec2(u.sizes.xy);
+    if (any(greaterThanEqual(p, size))) return;
+
+    vec4 light = texelFetch(inLight, p, 0);
+    vec2 sun = texelFetch(inSun, p, 0).rg;
+    vec4 g = texelFetch(gbuffer, p, 0);
+    if (g.w <= 0.0) {
+        imageStore(outLight, p, light);
+        imageStore(outSun, p, vec4(sun, 0, 0));
+        return;
+    }
+    vec3 center = positionAt(vec2(p) + 0.5, g.w);
+
+    vec4 sumLight = vec4(0.0);
+    float sumSun = 0.0;
+    float sumW = 0.0;
+    for (int y = -2; y <= 2; y++) {
+        for (int x = -2; x <= 2; x++) {
+            ivec2 q = p + ivec2(x, y) * push.stepSize;
+            if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size))) continue;
+            vec4 qg = texelFetch(gbuffer, q, 0);
+            if (qg.w <= 0.0) continue;
+            vec3 pos = positionAt(vec2(q) + 0.5, qg.w);
+            float plane = abs(dot(pos - center, g.xyz));
+            float w = KERNEL[abs(x)] * KERNEL[abs(y)]
+                    * pow(max(dot(g.xyz, qg.xyz), 0.0), 32.0)
+                    * exp(-plane / (0.02 + 0.004 * g.w));
+            sumLight += texelFetch(inLight, q, 0) * w;
+            sumSun += texelFetch(inSun, q, 0).r * w;
+            sumW += w;
+        }
+    }
+    if (sumW > 1e-4) {
+        light = sumLight / sumW;
+        sun.r = sumSun / sumW;
+    }
+    imageStore(outLight, p, light);
+    imageStore(outSun, p, vec4(sun, 0, 0));
+}
