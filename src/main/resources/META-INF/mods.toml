@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="raybridge"
+version="${version}"
+displayName="Raybridge"
+authors="Fathi"
+displayTest="IGNORE_ALL_VERSION"
+description='''
+NVIDIA DLSS Super Resolution dan ray tracing perangkat keras untuk Minecraft 1.20.1 lewat backend Vulkan.
+Status: proof of concept, belum tervalidasi di dalam game.
+'''
+
+[[dependencies.raybridge]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.raybridge]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="CLIENT"

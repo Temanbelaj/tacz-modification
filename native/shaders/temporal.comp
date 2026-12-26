@@ -1,0 +1,65 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+// Akumulasi temporal untuk AO, GI, dan bayangan memakai motion vector yang sama dengan DLSS.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 1) uniform sampler2D curLight;
+layout(set = 0, binding = 2) uniform sampler2D curMeta;
+layout(set = 0, binding = 3) uniform sampler2D curGbuffer;
+layout(set = 0, binding = 4) uniform sampler2D prevLight;
+layout(set = 0, binding = 5) uniform sampler2D prevSun;     // r = sunVis, g = panjang history
+layout(set = 0, binding = 6) uniform sampler2D prevGbuffer;
+layout(set = 0, binding = 7) uniform sampler2D motionTex;
+layout(set = 0, binding = 8, rgba16f) uniform writeonly image2D outLight;
+layout(set = 0, binding = 9, rg16f) uniform writeonly image2D outSun;
+
+const float MAX_HISTORY = 32.0;
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = ivec2(u.sizes.xy);
+    if (any(greaterThanEqual(p, size))) return;
+
+    vec4 light = texelFetch(curLight, p, 0);
+    float sun = texelFetch(curMeta, p, 0).r;
+    vec4 g = texelFetch(curGbuffer, p, 0);
+    if (g.w <= 0.0) {
+        imageStore(outLight, p, light);
+        imageStore(outSun, p, vec4(sun, 0, 0, 0));
+        return;
+    }
+
+    vec4 sumLight = vec4(0.0);
+    vec2 sumSun = vec2(0.0);
+    float sumW = 0.0;
+    if (u.ints.w == 0) {
+        vec2 prevPixel = vec2(p) + texelFetch(motionTex, p, 0).rg; // sudut kiri-atas piksel
+        vec2 base = floor(prevPixel);
+        vec2 f = prevPixel - base;
+        float expected = length(positionAt(vec2(p) + 0.5, g.w) + u.camDelta.xyz);
+        for (int i = 0; i < 4; i++) {
+            ivec2 o = ivec2(i & 1, i >> 1);
+            ivec2 q = ivec2(base) + o;
+            if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size))) continue;
+            vec4 pg = texelFetch(prevGbuffer, q, 0);
+            if (pg.w <= 0.0 || abs(pg.w - expected) > 0.15 + 0.05 * expected || dot(pg.xyz, g.xyz) < 0.9) continue;
+            float w = mix(1.0 - f.x, f.x, float(o.x)) * mix(1.0 - f.y, f.y, float(o.y));
+            sumLight += texelFetch(prevLight, q, 0) * w;
+            sumSun += texelFetch(prevSun, q, 0).rg * w;
+            sumW += w;
+        }
+    }
+
+    float history = 0.0;
+    if (sumW > 0.05) {
+        sumLight /= sumW;
+        sumSun /= sumW;
+        history = min(sumSun.g, MAX_HISTORY - 1.0);
+        float alpha = 1.0 / (history + 1.0);
+        light = mix(sumLight, light, alpha);
+        sun = mix(sumSun.r, sun, alpha);
+    }
+    imageStore(outLight, p, light);
+    imageStore(outSun, p, vec4(sun, history + 1.0, 0, 0));
+}

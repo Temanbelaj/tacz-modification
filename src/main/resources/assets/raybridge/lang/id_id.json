@@ -1,0 +1,18 @@
+{
+  "raybridge.config.title": "Raybridge: DLSS dan ray tracing",
+  "raybridge.config.dlss": "NVIDIA DLSS",
+  "raybridge.config.mode": "Mode DLSS",
+  "raybridge.config.mip_bias": "Haluskan tekstur jauh",
+  "raybridge.config.dynamic": "Resolusi dinamis (uji)",
+  "raybridge.config.target_fps": "Target FPS dinamis",
+  "raybridge.config.shaderpack": "DLSS dengan shaderpack (uji)",
+  "raybridge.config.rt": "Ray tracing",
+  "raybridge.config.shadows": "Bayangan",
+  "raybridge.config.ao": "Ambient occlusion",
+  "raybridge.config.gi": "Global illumination",
+  "raybridge.config.reflections": "Refleksi air",
+  "raybridge.config.radius": "Radius RT (chunk)",
+  "key.categories.raybridge": "Raybridge",
+  "key.raybridge.toggle_dlss": "Nyala/matikan DLSS",
+  "key.raybridge.toggle_rt": "Nyala/matikan ray tracing"
+}
