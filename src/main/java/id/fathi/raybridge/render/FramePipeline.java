@@ -157,8 +157,11 @@ public final class FramePipeline {
     }
 
     private boolean configure(Minecraft mc, RenderTarget main, boolean useDlss, boolean useRt) {
-        TargetKey wanted = new TargetKey(main.width, main.height, useDlss, RaybridgeConfig.DLSS_MODE.get(),
-                RaybridgeConfig.DYNAMIC_RESOLUTION.get(), useRt);
+        // Oculus menggambar memakai ukuran penuh target, bukan viewport-nya. Dengan resolusi dinamis dunia hanya
+        // akan mengisi sudut kiri bawah layar, jadi fitur itu dimatikan selama shaderpack aktif.
+        boolean dynamic = RaybridgeConfig.DYNAMIC_RESOLUTION.get() && !Compatibility.shaderPackActive();
+        TargetKey wanted = new TargetKey(main.width, main.height, useDlss, RaybridgeConfig.DLSS_MODE.get(), dynamic,
+                useRt);
         // Scope TaCZ menyalakan stencil di target yang sedang aktif, jadi targetnya bisa punya stencil lebih dulu
         // daripada target asli. Pilihan itu diingat supaya tidak hilang setiap kali target dibuat ulang.
         needsStencil |= main.isStencilEnabled() || lowRes != null && lowRes.isStencilEnabled();
@@ -200,7 +203,8 @@ public final class FramePipeline {
         previousCamera = null;
         failure = "";
         key = wanted;
-        status = (useDlss ? "DLSS " + wanted.mode().label() + " " + width + "x" + height + " -> " + main.width + "x"
+        status = (useDlss ? "DLSS " + wanted.mode().label() + (wanted.dynamic() ? " dinamis maks " : " ") + width + "x"
+                + height + " -> " + main.width + "x"
                 + main.height : "resolusi asli") + (useRt ? " + ray tracing" : "");
         announced = "";
         RayTracingManager.get().setActive(useRt);
@@ -385,6 +389,11 @@ public final class FramePipeline {
         failure = "";
         announced = "";
         previousCamera = null;
+    }
+
+    /** Target sedang dibuat dan dipakai, bukan nonaktif atau dijeda. */
+    public boolean configured() {
+        return key != null;
     }
 
     public String status() {

@@ -20,6 +20,9 @@ final class StatusText {
         if (!NativeRuntime.running()) {
             return out;
         }
+        if (!FramePipeline.get().configured()) {
+            return out; // angka terakhir sebelum dijeda akan menyesatkan
+        }
         double[] s = NativeBridge.stats();
         out.add(String.format(Locale.ROOT, "GPU ms: motion %.2f, rt %.2f, denoise %.2f, gabung %.2f, dlss %.2f", s[1],
                 s[0] + s[2], s[3], s[4], s[5]));
