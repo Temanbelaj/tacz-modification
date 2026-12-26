@@ -489,6 +489,8 @@ int main() {
     // --- 8. ganti ukuran berkali-kali dan resolusi aktif lebih kecil dari alokasi ---
     { bool ok = true; try { for (int i = 0; i < 6; i++) { TargetConfig c = cfg; c.maxRenderWidth = c.outputWidth = W + uint32_t(i % 3) * 64; c.rayTracing = i & 1; r.configure(c); submit(ra, ra, frame(cam, cam, v, v, 0, 0, sun, 800 + i, c.rayTracing ? rtFlags : 1)); } } catch (const std::exception& e) { ok = false; printf("%s\n", e.what()); } check(ok, "ganti ukuran layar berulang"); }
     { FrameUniforms f = frame(cam, cam, v, v, 0, 0, sun, 900, 1); bool threw = false; try { r.renderFrame(colorTex, W * 4, H, mainFbo, f, 0); } catch (const Error&) { threw = true; } check(threw, "ukuran di luar target ditolak, tidak menulis di luar batas"); }
+    // --- 9. error OpenGL yang ditinggalkan Minecraft atau mod lain bukan kegagalan backend ini ---
+    { glEnable(0xFFFF); bool ok = true; std::string why; try { r.configure(cfg); submit(ra, ra, frame(cam, cam, v, v, 0, 0, sun, 950, rtFlags)); } catch (const std::exception& e) { ok = false; why = e.what(); } check(ok, "error OpenGL lama dari luar tidak menggagalkan konfigurasi", why); }
     glFinish(); check(glGetError() == GL_NO_ERROR, "tidak ada error OpenGL sampai akhir");
     r.shutdown(); r.init(o); r.shutdown();
     check(VkContext::validationErrors() == 0, "nol error dari Vulkan validation layer (termasuk init ulang)", fmt("%d error", VkContext::validationErrors()));

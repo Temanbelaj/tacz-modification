@@ -140,6 +140,8 @@ struct GlApi {
     // Memerlukan konteks OpenGL aktif di thread pemanggil.
     void load();
     void throwOnError(const char* where) const;
+    // Membuang error yang sudah ada sebelum kode ini berjalan, supaya tidak dikira kesalahan sendiri.
+    void discardForeignErrors(const char* before) const;
 };
 
 // Menyimpan state OpenGL yang disentuh kode native lalu mengembalikannya, karena Minecraft

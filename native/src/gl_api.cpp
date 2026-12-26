@@ -120,6 +120,15 @@ void GlApi::throwOnError(const char* where) const {
     throw Error(text);
 }
 
+void GlApi::discardForeignErrors(const char* before) const {
+    // Dibatasi: konteks yang hilang bisa mengembalikan error terus-menerus.
+    for (int i = 0; i < 16; i++) {
+        GLenum e = GetError();
+        if (e == 0) return;
+        logLine("error OpenGL 0x%04X sudah ada sebelum %s (dari Minecraft atau mod lain), diabaikan", e, before);
+    }
+}
+
 GlStateGuard::GlStateGuard(const GlApi& gl) : gl_(gl) {
     gl.GetIntegerv(GL_CURRENT_PROGRAM_, &program_);
     gl.GetIntegerv(GL_VERTEX_ARRAY_BINDING_, &vao_);

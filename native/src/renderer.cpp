@@ -263,6 +263,7 @@ void Renderer::configure(const TargetConfig& c) {
         throw Error("tanpa DLSS, resolusi render harus sama dengan resolusi layar");
     }
     vkDeviceWaitIdle(ctx_.device);
+    gl_.discardForeignErrors("configure");
     GlStateGuard guard(gl_);
     destroyTargets();
     config_ = c;
