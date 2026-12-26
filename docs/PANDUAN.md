@@ -64,7 +64,7 @@ Buka *Mods > Raybridge > Config*, atau ubah `config/raybridge-client.toml`.
 | Resolusi dinamis | Menurunkan resolusi render saat FPS di bawah target. Eksperimental | Mati |
 | Radius RT | Jarak dunia yang ikut ray tracing. Memengaruhi VRAM dan CPU | 5 |
 | Bayangan, Ambient occlusion, Global illumination | Kekuatan tiap efek; 0 berarti efeknya tidak terlihat | 0,55 / 0,80 / 0,60 |
-| Refleksi air | Ray tambahan hanya untuk piksel air | Nyala |
+| Refleksi air | Kekuatan pantulan di permukaan air; 0 berarti mati | 1,00 |
 | DLSS dengan shaderpack | Eksperimental. TAA di shaderpack harus dimatikan dulu | Mati |
 
 Hanya di berkas toml: `sunAngularRadius` (kelembutan tepi bayangan), `meshBudgetMs` dan `buildsPerFrame` (turunkan kalau ada stutter saat menjelajah).

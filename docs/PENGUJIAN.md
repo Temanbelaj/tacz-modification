@@ -12,9 +12,9 @@ Diuji 26 Desember 2026 di Linux dengan driver software Mesa 25.2.8 (llvmpipe dan
 | Bayangan, normal, material | Teruji | Dibandingkan dengan pelacak ray CPU terpisah |
 | AO dan GI | Teruji | Galat AO rata-rata 0,0012; GI 6% terhadap Monte Carlo CPU |
 | Refleksi air, denoiser, history | Teruji | `native_tests.cpp`, 37 pemeriksaan, 0 error validasi Vulkan |
-| Kode Java mod dengan library native asli | Teruji di dunia tiruan | 43 pemeriksaan: mesher, perubahan blok, muat chunk, pindah dunia, crash guard, tutup game |
+| Kode Java mod dengan library native asli | Teruji di dunia tiruan | 56 pemeriksaan: mesher, warna permukaan dan pantulan air, perubahan blok, muat chunk, pindah dunia, crash guard, tutup game |
 | Logika Java jalur DLSS | Teruji dengan native tiruan | 27 pemeriksaan: tukar target, jitter, mip bias, resolusi dinamis, stencil TaCZ, pemulihan saat gagal |
-| Uji unit Java | Teruji | 19 uji JUnit, termasuk kecocokan tata letak data dengan struct C++ |
+| Uji unit Java | Teruji | 23 uji JUnit, termasuk kecocokan tata letak data dengan struct C++ |
 | Kompilasi dengan DLSS SDK asli | Teruji di Linux | Tertaut dengan `libnvsdk_ngx.a`; di GPU non-RTX ditolak dengan alasan jelas |
 | Nama metode Minecraft | Dicocokkan | Data Parchment 1.20.1 dan kode mod lain yang memakai versi yang sama |
 | Sinkronisasi semaphore GPU | **Belum** | Driver software tidak menyediakannya; yang teruji jalur CPU |

@@ -311,8 +311,9 @@ public final class FramePipeline {
         SkyLighting.write(level, camera, partialTick,
                 (float) Math.toRadians(RaybridgeConfig.RT_SUN_SIZE.get()), input);
         input.rayTracing(2.5F, RaybridgeConfig.RT_AO.get().floatValue(), RaybridgeConfig.RT_GI.get().floatValue(),
-                RaybridgeConfig.RT_SHADOWS.get().floatValue(), 32.0F, 1.0F,
+                RaybridgeConfig.RT_SHADOWS.get().floatValue(), 32.0F, RaybridgeConfig.RT_REFLECTIONS.get().floatValue(),
                 (level.getGameTime() % 24000L + partialTick) / 20.0F);
+        input.lightmap(level.getSkyDarken(partialTick), Mth.clamp(mc.options.gamma().get().floatValue(), 0.0F, 1.0F));
         entities.collect(mc, level, camera, partialTick, input);
         int flags = staticDepthReady ? FrameInput.FLAG_STATIC_DEPTH : 0;
         if (Compatibility.shaderPackActive()) {
@@ -321,7 +322,7 @@ public final class FramePipeline {
         if (key.rayTracing()) {
             RayTracingManager.get().update(level, camera);
             flags |= FrameInput.FLAG_RAY_TRACING;
-            if (RaybridgeConfig.RT_REFLECTIONS.get()) {
+            if (RaybridgeConfig.RT_REFLECTIONS.get() > 0.0) {
                 flags |= FrameInput.FLAG_REFLECTIONS;
             }
         }

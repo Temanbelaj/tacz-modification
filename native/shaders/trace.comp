@@ -102,7 +102,32 @@ vec3 shadeHit(Hit h, vec3 origin, vec3 dir) {
         vec3 p = origin + dir * h.t + h.normal * 0.01;
         if (!occluded(p, sunSample(), 256.0)) light += u.sunColor.rgb * (u.sunDir.w * ndl);
     }
-    return h.albedo * (light + TORCH_COLOR * (h.emission * 2.0));
+    return h.albedo * (light + h.emission * 2.0); // warna sumber cahaya sudah ada di teksturnya
+}
+
+// Rumus LightTexture Minecraft, tanpa kedip obor dan efek status.
+vec3 vanillaLightmap(float sky, float block) {
+    float dark = u.rt1.w;
+    float b = lightCurve(block) * 1.5;
+    vec3 c = vec3(b, b * ((b * 0.6 + 0.4) * 0.6 + 0.4), b * (b * b * 0.6 + 0.4));
+    c += mix(vec3(dark, dark, 1.0), vec3(1.0), 0.35) * (lightCurve(sky) * (dark * 0.95 + 0.05));
+    c = clamp(mix(c, vec3(0.75), 0.04), 0.0, 1.0);
+    vec3 inv = 1.0 - c;
+    c = mix(c, 1.0 - inv * inv * inv * inv, u.camOffset.w);
+    return clamp(mix(c, vec3(0.75), 0.04), 0.0, 1.0);
+}
+
+// Warna sebuah permukaan seperti yang terlihat langsung di layar: tekstur x arah sisi x lightmap (ruang gamma),
+// lalu bayangan yang sama dengan composite.comp. Dipakai untuk pantulan, supaya cocok dengan benda aslinya.
+vec3 seenDirectly(Hit h, vec3 origin, vec3 dir) {
+    float side = h.normal.y > 0.5 ? 1.0 : h.normal.y < -0.5 ? 0.5 : abs(h.normal.z) > 0.5 ? 0.8 : 0.6;
+    vec3 light = mix(side * vanillaLightmap(h.sky, h.block), vec3(1.0), h.emission);
+    float dimming = u.rt0.w * u.sunDir.w * lightCurve(h.sky) * (1.0 - h.emission);
+    if (dimming > 0.0 && dot(h.normal, u.sunDir.xyz) > 0.0) {
+        vec3 p = origin + dir * h.t + h.normal * 0.01;
+        if (!occluded(p, sunSample(), 256.0)) dimming = 0.0;
+    }
+    return h.albedo * toLinear(light) * (1.0 - dimming);
 }
 
 vec3 normalFromDepth(ivec2 p, vec3 center) {
@@ -178,7 +203,7 @@ void main() {
         r.y = max(r.y, 0.001);
         r = normalize(r);
         Hit h = traceClosest(origin, r, 192.0, MASK_SOLID | MASK_FOLIAGE);
-        vec3 c = h.ok ? shadeHit(h, origin, r) : u.skyColor.rgb;
+        vec3 c = h.ok ? seenDirectly(h, origin, r) : u.skyColor.rgb;
         if (!h.ok) {
             float glint = smoothstep(cos(u.sunColor.w * 2.5), 1.0, dot(r, u.sunDir.xyz));
             c += u.sunColor.rgb * (glint * 4.0 * u.sunDir.w);

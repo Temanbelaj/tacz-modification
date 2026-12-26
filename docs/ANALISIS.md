@@ -79,7 +79,7 @@ Batasan yang perlu diketahui:
 
 - Minecraft tidak menyediakan albedo, jadi cahaya ray tracing diterapkan sebagai rasio terhadap gambar yang sudah berlampu. Hasilnya bukan path tracing penuh.
 - Entity, tanaman, dan kaca belum ada di struktur akselerasi. Mereka menerima bayangan tetapi tidak menjatuhkan bayangan ray tracing.
-- Warna pantulan memakai warna rata-rata balok (warna peta), bukan teksturnya.
+- Pantulan memakai warna rata-rata tekstur tiap sisi balok dikali warna bioma, bukan detail teksturnya. Entity, tanaman, dan kaca tidak terpantul.
 - Kalau GPU tidak punya ray query, ray tracing mod ini tidak aktif. Alternatif berbasis shader adalah shaderpack path tracing atau voxel lewat Oculus, tanpa mod ini.
 
 ## 7. Risiko konflik

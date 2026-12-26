@@ -49,7 +49,7 @@ public final class RaybridgeConfigScreen extends Screen {
         toggle("dynamic", RaybridgeConfig.DYNAMIC_RESOLUTION);
         slider("gi", RaybridgeConfig.RT_GI, 0.0, 2.0);
         intSlider("target_fps", RaybridgeConfig.TARGET_FPS, 30, 240);
-        toggle("reflections", RaybridgeConfig.RT_REFLECTIONS);
+        slider("reflections", RaybridgeConfig.RT_REFLECTIONS, 0.0, 1.0);
         toggle("shaderpack", RaybridgeConfig.ALLOW_WITH_SHADERPACK);
         intSlider("radius", RaybridgeConfig.RT_RADIUS, 2, 12);
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())

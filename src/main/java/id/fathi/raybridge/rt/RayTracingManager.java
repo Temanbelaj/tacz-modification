@@ -53,6 +53,15 @@ public final class RayTracingManager {
         }
     }
 
+    /** Atlas balok dimuat ulang (ganti resource pack): semua section dibaca lagi dengan warna baru. */
+    public void texturesReloaded() {
+        mesher.clearColors();
+        LongIterator it = known.iterator();
+        while (it.hasNext()) {
+            queued.add(it.nextLong());
+        }
+    }
+
     /** Blok atau cahaya di section ini berubah. */
     public void markDirty(int x, int y, int z) {
         if (active && RenderSystem.isOnRenderThread() && inRange(x, y, z)) {

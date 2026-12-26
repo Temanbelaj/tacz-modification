@@ -3,6 +3,7 @@ package id.fathi.raybridge.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import id.fathi.raybridge.client.gui.RaybridgeConfigScreen;
 import id.fathi.raybridge.render.MipBias;
+import id.fathi.raybridge.rt.RayTracingManager;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraftforge.client.ConfigScreenHandler;
@@ -42,6 +43,7 @@ public final class ClientSetup {
     private static void atlasStitched(TextureStitchEvent.Post event) {
         if (event.getAtlas().location().equals(InventoryMenu.BLOCK_ATLAS)) {
             MipBias.onAtlasReloaded();
+            RayTracingManager.get().texturesReloaded();
         }
     }
 }

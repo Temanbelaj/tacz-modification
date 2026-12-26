@@ -18,7 +18,7 @@ public final class RaybridgeConfig {
     public static final ForgeConfigSpec.DoubleValue RT_SHADOWS;
     public static final ForgeConfigSpec.DoubleValue RT_AO;
     public static final ForgeConfigSpec.DoubleValue RT_GI;
-    public static final ForgeConfigSpec.BooleanValue RT_REFLECTIONS;
+    public static final ForgeConfigSpec.DoubleValue RT_REFLECTIONS;
     public static final ForgeConfigSpec.DoubleValue RT_SUN_SIZE;
     public static final ForgeConfigSpec.DoubleValue RT_MESH_BUDGET_MS;
     public static final ForgeConfigSpec.IntValue RT_BUILDS_PER_FRAME;
@@ -52,7 +52,8 @@ public final class RaybridgeConfig {
         RT_AO = b.comment("Kekuatan ambient occlusion.").defineInRange("aoStrength", 0.8, 0.0, 1.0);
         RT_GI = b.comment("Kekuatan pantulan cahaya difus (global illumination, satu pantulan).")
                 .defineInRange("giStrength", 0.6, 0.0, 2.0);
-        RT_REFLECTIONS = b.comment("Refleksi di permukaan air.").define("waterReflections", true);
+        RT_REFLECTIONS = b.comment("Kekuatan refleksi di permukaan air. 0 = mati.")
+                .defineInRange("waterReflectionStrength", 1.0, 0.0, 1.0);
         RT_SUN_SIZE = b.comment("Radius sudut matahari (derajat). Makin besar, tepi bayangan makin lembut.")
                 .defineInRange("sunAngularRadius", 0.8, 0.0, 5.0);
         RT_MESH_BUDGET_MS = b.comment("Waktu CPU maksimum per frame untuk membaca blok ke struktur akselerasi.")

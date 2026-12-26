@@ -32,9 +32,16 @@ final class SectionMesher {
 
     private final BlockState[] states = new BlockState[4096];
     private final byte[] kinds = new byte[4096];
+    private final SurfaceColors colors = new SurfaceColors();
     private final FaceMerger merger = new FaceMerger();
+    private final int[] shapeColors = new int[6];
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
+
+    /** Model atau tekstur berubah. */
+    void clearColors() {
+        colors.clear();
+    }
 
     void mesh(ClientLevel level, LevelChunk chunk, int sectionY, QuadBuffer out) {
         out.clear();
@@ -115,7 +122,7 @@ final class SectionMesher {
                             continue;
                         }
                         pos.set(baseX + x, baseY + y, baseZ + z);
-                        merger.set(u, v, key(level, states[i], neighbor));
+                        merger.set(u, v, key(level, states[i], neighbor, face));
                         any = true;
                     }
                 }
@@ -167,11 +174,13 @@ final class SectionMesher {
     private void addShape(ClientLevel level, BlockState state, int x, int y, int z, QuadBuffer out) {
         int emission = state.getLightEmission(level, pos);
         FluidState fluid = state.getFluidState();
-        int rgb = color(level, state);
+        for (int face = 0; face < 6; face++) {
+            shapeColors[face] = colors.color(level, state, pos, face);
+        }
         int sky = level.getBrightness(LightLayer.SKY, pos);
         int block = level.getBrightness(LightLayer.BLOCK, pos);
         if (fluid.is(FluidTags.LAVA)) {
-            box(out, x * 16, y * 16, z * 16, x * 16 + 16, y * 16 + WATER_SURFACE, z * 16 + 16, rgb, 15, sky, block);
+            box(out, x * 16, y * 16, z * 16, x * 16 + 16, y * 16 + WATER_SURFACE, z * 16 + 16, shapeColors, 15, sky, block);
             return;
         }
         VoxelShape shape;
@@ -184,32 +193,27 @@ final class SectionMesher {
         }
         for (AABB b : shape.toAabbs()) {
             box(out, x * 16 + unit(b.minX), y * 16 + unit(b.minY), z * 16 + unit(b.minZ), x * 16 + unit(b.maxX),
-                    y * 16 + unit(b.maxY), z * 16 + unit(b.maxZ), rgb, emission, sky, block);
+                    y * 16 + unit(b.maxY), z * 16 + unit(b.maxZ), shapeColors, emission, sky, block);
         }
     }
 
-    private static void box(QuadBuffer out, int x0, int y0, int z0, int x1, int y1, int z1, int rgb, int emission,
+    private static void box(QuadBuffer out, int x0, int y0, int z0, int x1, int y1, int z1, int[] rgb, int emission,
                             int sky, int block) {
         int dx = x1 - x0;
         int dy = y1 - y0;
         int dz = z1 - z0;
-        out.add(SOLID, x0, y0, z0, dx, dz, 0, rgb, emission, sky, block);
-        out.add(SOLID, x0, y1, z0, dx, dz, 1, rgb, emission, sky, block);
-        out.add(SOLID, x0, y0, z0, dx, dy, 2, rgb, emission, sky, block);
-        out.add(SOLID, x0, y0, z1, dx, dy, 3, rgb, emission, sky, block);
-        out.add(SOLID, x0, y0, z0, dz, dy, 4, rgb, emission, sky, block);
-        out.add(SOLID, x1, y0, z0, dz, dy, 5, rgb, emission, sky, block);
+        out.add(SOLID, x0, y0, z0, dx, dz, 0, rgb[0], emission, sky, block);
+        out.add(SOLID, x0, y1, z0, dx, dz, 1, rgb[1], emission, sky, block);
+        out.add(SOLID, x0, y0, z0, dx, dy, 2, rgb[2], emission, sky, block);
+        out.add(SOLID, x0, y0, z1, dx, dy, 3, rgb[3], emission, sky, block);
+        out.add(SOLID, x0, y0, z0, dz, dy, 4, rgb[4], emission, sky, block);
+        out.add(SOLID, x1, y0, z0, dz, dy, 5, rgb[5], emission, sky, block);
     }
 
     /** Memakai {@link #pos} untuk warna blok dan posisi di depan sisi untuk cahayanya. */
-    private long key(ClientLevel level, BlockState state, BlockPos lit) {
-        return FaceMerger.key(color(level, state), state.getLightEmission(level, pos),
+    private long key(ClientLevel level, BlockState state, BlockPos lit, int face) {
+        return FaceMerger.key(colors.color(level, state, pos, face), state.getLightEmission(level, pos),
                 level.getBrightness(LightLayer.SKY, lit), level.getBrightness(LightLayer.BLOCK, lit));
-    }
-
-    private int color(ClientLevel level, BlockState state) {
-        int rgb = state.getMapColor(level, pos).col;
-        return rgb == 0 ? 0x808080 : rgb;
     }
 
     /** Koordinat 0..1 menjadi 1/16 blok, dibatasi karena sebagian bentuk melewati batas bloknya. */

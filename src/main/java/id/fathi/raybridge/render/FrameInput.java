@@ -82,6 +82,11 @@ public final class FrameInput {
         put4(RT1, giDistance, reflectionStrength, seconds, 0.0F);
     }
 
+    /** Masukan lightmap Minecraft, supaya pantulan seterang dunia yang dilihat langsung. Panggil setelah camera dan rayTracing. */
+    public void lightmap(float skyDarken, float brightness) {
+        buffer.putFloat(RT1 + 12, skyDarken).putFloat(CAM_OFFSET + 12, brightness);
+    }
+
     public void frame(int index, float jitterX, float jitterY, float frameMs, int flags, boolean reset, int debugView) {
         put4(JITTER, jitterX, jitterY, frameMs, 0.0F);
         buffer.putInt(INTS, index).putInt(INTS + 4, boxes).putInt(INTS + 8, flags).putInt(INTS + 12, reset ? 1 : 0);

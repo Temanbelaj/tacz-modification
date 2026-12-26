@@ -19,8 +19,8 @@ layout(set = 0, binding = 0, std140) uniform FrameBlock {
     vec4 sunColor;       // rgb linear, w = radius sudut (radian)
     vec4 skyColor;       // rgb linear, w = sky light di kamera 0..1
     vec4 rt0;            // aoRadius, aoStrength, giStrength, shadowStrength
-    vec4 rt1;            // giDistance, reflectionStrength, waktu (detik), -
-    vec4 camOffset;      // xyz = kamera - jangkar TLAS
+    vec4 rt1;            // giDistance, reflectionStrength, waktu (detik), kecerahan langit Minecraft 0,2..1
+    vec4 camOffset;      // xyz = kamera - jangkar TLAS, w = opsi Brightness 0..1
     vec4 jitter;         // xy = geseran geometri dalam piksel (y ke bawah), z = waktu frame ms
     vec4 sizes;          // lebar, tinggi render aktif, 1/lebar, 1/tinggi
     ivec4 ints;          // indeks frame, jumlah kotak entity, FLAG_*, reset history

@@ -201,12 +201,12 @@ static FrameUniforms frame(const Cam& now, const Cam& before, const View& v, con
     f.camDelta[0] = float(d.x); f.camDelta[1] = float(d.y); f.camDelta[2] = float(d.z);
     const V3 l = norm(s.dir);
     float sd[4] = {float(l.x), float(l.y), float(l.z), float(s.intensity)}, sc[4] = {float(s.color.x), float(s.color.y), float(s.color.z), float(s.radius)},
-          sk[4] = {float(s.sky.x), float(s.sky.y), float(s.sky.z), 1.f}, r0[4] = {2.5f, 1.f, 1.f, .55f}, r1[4] = {32.f, 1.f, 0.f, 0.f};
+          sk[4] = {float(s.sky.x), float(s.sky.y), float(s.sky.z), 1.f}, r0[4] = {2.5f, 1.f, 1.f, .55f}, r1[4] = {32.f, 1.f, 0.f, .6f};
     std::memcpy(f.sunDir, sd, 16); std::memcpy(f.sunColor, sc, 16); std::memcpy(f.skyColor, sk, 16); std::memcpy(f.rt0, r0, 16); std::memcpy(f.rt1, r1, 16);
     const V3 c = now.pos;
     const int ax = int(floor(c.x / 16)), ay = int(floor(c.y / 16)), az = int(floor(c.z / 16));
     f.camOffset[0] = float(c.x - ax * 16); f.camOffset[1] = float(c.y - ay * 16); f.camOffset[2] = float(c.z - az * 16);
-    f.anchor[0] = ax; f.anchor[1] = ay; f.anchor[2] = az;
+    f.camOffset[3] = .5f; f.anchor[0] = ax; f.anchor[1] = ay; f.anchor[2] = az;
     f.jitter[0] = float(jx); f.jitter[1] = float(jy); f.jitter[2] = 16.6f;
     f.ints[0] = index; f.ints[2] = flags;
     return f;
@@ -440,7 +440,12 @@ int main() {
     }
     {
         auto hist = readHalf(r, "historyLight", 4); auto acc = readHalf(r, "historySun", 2); std::mt19937 mt(3); std::uniform_real_distribution<double> U(0, 1);
-        auto shade = [&](const Hit& h, V3 o, V3 d) { V3 li = sun.sky * (curve(1) * .6); const double ndl = dot(h.n, L); if (ndl > 0 && !cast(world, o + d * h.t + h.n * .01, L, 256, 3).box) li = li + sun.color * ndl; const V3 torch{1, .62, .33}; return linear(h.box->rgb) * (li + torch * (h.box->emission / 15. * 2)); };
+        auto shade = [&](const Hit& h, V3 o, V3 d) { V3 li = sun.sky * (curve(1) * .6); const double ndl = dot(h.n, L); if (ndl > 0 && !cast(world, o + d * h.t + h.n * .01, L, 256, 3).box) li = li + sun.color * ndl; return linear(h.box->rgb) * (li + V3{1, 1, 1} * (h.box->emission / 15. * 2)); };
+        // Acuan pantulan: lightmap LightTexture Minecraft (siang, sky 15, block 0) x arah sisi, lalu bayangan composite.
+        auto seen = [&](const Hit& h, V3 o, V3 d) {
+            const double side = h.n.y > .5 ? 1 : h.n.y < -.5 ? .5 : fabs(h.n.z) > .5 ? .8 : .6, dark = .6, bright = .5, f = dark * .95 + .05; double lm[3]; const double sky[3] = {dark + (1 - dark) * .35, dark + (1 - dark) * .35, 1};
+            for (int k = 0; k < 3; k++) { double c = sky[k] * f; c = c + (.75 - c) * .04; const double g = 1 - pow(1 - c, 4); c = c + (g - c) * bright; c = c + (.75 - c) * .04; lm[k] = pow(c * side, 2.2); }
+            const bool lit = dot(h.n, L) > 0 && !cast(world, o + d * h.t + h.n * .01, L, 256, 3).box; const double shadow = 1 - (lit ? 0 : .55 * sun.intensity); const V3 a = linear(h.box->rgb); return V3{a.x * lm[0] * shadow, a.y * lm[1] * shadow, a.z * lm[2] * shadow}; };
         double aoErr = 0, giErr = 0, giSum = 0, redNear = 0; int n = 0; float minLen = 99; std::vector<int> picks; std::uniform_int_distribution<int> px(6, W - 7), py(6, H - 7);
         while (picks.size() < 60) { const int x = px(mt), y = py(mt), i = y * W + x; const Hit& h = ra.hits[size_t(i)]; if (!h.box || h.box->layer == 2) continue; bool flat = true; for (int dy = -4; dy <= 4; dy++) for (int dx = -4; dx <= 4; dx++) { const Hit& q = ra.hits[size_t(i + dy * W + dx)]; if (q.box != h.box || dot(q.n, h.n) < .5) flat = false; } if (flat) picks.push_back(i); }
         for (int i : picks) {
@@ -459,7 +464,7 @@ int main() {
         for (int i : picks) for (int d : {1, W}) { const auto k = size_t(i), l = size_t(i + d); vr += pow(raw[k * 4 + 3] - raw[l * 4 + 3], 2); vf += pow(fin[k * 4 + 3] - fin[l * 4 + 3], 2); m++; }
         check(vf < vr * 0.02, "denoiser menurunkan noise AO", fmt("varians %.5f -> %.6f", vr / m, vf / m));
         auto refl = readHalf(r, "reflection", 4); int water = 0, hitWhite = 0, whiteOk = 0, outside = 0;
-        for (int i = 0; i < W * H; i++) { const Hit& h = ra.hits[size_t(i)]; const double w = refl[size_t(i) * 4 + 3]; if (h.box && h.box->layer == 2) { water += w > 0.015; const V3 d = norm(ra.rel[size_t(i)]); const Hit b = cast(world, cam.pos + ra.rel[size_t(i)] + V3{0, .01, 0}, {d.x, -d.y, d.z}, 192, 3); if (b.box && b.box->rgb == 0xF0F0F0 && b.t < 3) { hitWhite++; const V3 e = shade(b, cam.pos + ra.rel[size_t(i)], {d.x, -d.y, d.z}); if (fabs(refl[size_t(i) * 4] - e.x) < .15 * e.x + .05) whiteOk++; } } else outside += w > 0; }
+        for (int i = 0; i < W * H; i++) { const Hit& h = ra.hits[size_t(i)]; const double w = refl[size_t(i) * 4 + 3]; if (h.box && h.box->layer == 2) { water += w > 0.015; const V3 d = norm(ra.rel[size_t(i)]); const Hit b = cast(world, cam.pos + ra.rel[size_t(i)] + V3{0, .01, 0}, {d.x, -d.y, d.z}, 192, 3); if (b.box && b.box->rgb == 0xF0F0F0 && b.t < 3) { hitWhite++; const V3 e = seen(b, cam.pos + ra.rel[size_t(i)], {d.x, -d.y, d.z}); if (fabs(refl[size_t(i) * 4] - e.x) < .1 * e.x + .01 && fabs(refl[size_t(i) * 4 + 2] - e.z) < .1 * e.z + .01) whiteOk++; } } else outside += w > 0; }
         check(water > 200 && outside == 0, "refleksi hanya pada permukaan air", fmt("%d piksel air", water));
         check(hitWhite > 50 && whiteOk > hitWhite * 0.85, "refleksi air menampilkan dinding di belakangnya", fmt("%d dari %d cocok", whiteOk, hitWhite));
         printf("       waktu di driver software (bukan ukuran FPS): trace %.1f ms, denoise %.1f ms\n", r.passMilliseconds(kPassTrace), r.passMilliseconds(kPassDenoise));
