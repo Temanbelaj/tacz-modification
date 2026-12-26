@@ -39,7 +39,8 @@ target_include_directories(raybridge_core SYSTEM PUBLIC
   ${vulkan_headers_SOURCE_DIR}/include ${volk_SOURCE_DIR} ${vma_SOURCE_DIR}/include)
 target_compile_definitions(raybridge_core PUBLIC VK_NO_PROTOTYPES)
 if(WIN32)
-  target_compile_definitions(raybridge_core PUBLIC VK_USE_PLATFORM_WIN32_KHR UNICODE _UNICODE)
+  target_compile_definitions(raybridge_core PUBLIC VK_USE_PLATFORM_WIN32_KHR UNICODE _UNICODE
+    NOMINMAX WIN32_LEAN_AND_MEAN)  # tanpa ini windows.h menimpa std::min dan std::max
   target_link_libraries(raybridge_core PUBLIC advapi32 user32)
 else()
   target_link_libraries(raybridge_core PUBLIC ${CMAKE_DL_LIBS})
