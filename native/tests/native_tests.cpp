@@ -396,6 +396,16 @@ int main() {
         check(handOk, "piksel tangan/senjata: motion nol dan depth utuh");
     }
 
+    // --- 4b. tangan versi shaderpack: ada di depth dunia, dimampatkan di bawah 0,5625 ---
+    {
+        Cam b = cam; b.yaw -= 4; const View v = makeView(cam, 0, 0), pv = makeView(b, 0, 0); Raster ra = raster(world, cam, v, false);
+        for (int y = H - 50; y < H; y++) for (int x = W - 90; x < W; x++) ra.depth[size_t(y * W + x)] = 0.55f;
+        submit(ra, ra, frame(cam, b, v, pv, 0, 0, sun, 5, kFlagStaticDepth | kFlagShaderHand));
+        auto mv = readHalf(r, "motion", 2); auto dep = readFloat(r, "depth"); double hand = 0, rest = 1e9; bool depthOk = true;
+        for (int i = 0; i < W * H; i++) { const double l = std::hypot(mv[size_t(i) * 2], mv[size_t(i) * 2 + 1]); if (i / W >= H - 50 && i % W >= W - 90) { hand = std::max(hand, l); depthOk &= near(dep[size_t(i)], 0.55, 1e-6); } else rest = std::min(rest, l); }
+        check(hand == 0 && depthOk && rest > 1, "tangan shaderpack diam saat menoleh, dunia tetap bergerak", fmt("tangan %.3f px, dunia minimal %.1f px", hand, rest));
+    }
+
     // --- 5. ray tracing dibandingkan dengan pelacak CPU ---
     cfg.rayTracing = true; r.configure(cfg); upload(r.scene(), world);
     const View v = makeView(cam, 0, 0); const Raster ra = raster(world, cam, v, false);

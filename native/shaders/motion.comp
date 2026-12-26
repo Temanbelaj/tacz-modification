@@ -15,10 +15,12 @@ void main() {
     if (any(greaterThanEqual(p, ivec2(u.sizes.xy)))) return;
 
     float depth = texelFetch(depthPacked, p, 0).r;
-    if (depth < 0.0) {
+    // Iris/Oculus menggambar tangan bersama dunia dengan depth dimampatkan ke 0,4375..0,5625. Dengan bidang near
+    // 0,05 itu setara jarak di bawah 12 cm, jadi tidak pernah dipakai balok atau entity.
+    if (depth < 0.0 || (hasFlag(FLAG_SHADER_HAND) && depth < 0.5625)) {
         // Senjata/tangan menempel pada kamera, jadi dianggap diam di layar.
         imageStore(outMotion, p, vec4(0.0));
-        imageStore(outDepth, p, vec4(-depth));
+        imageStore(outDepth, p, vec4(abs(depth)));
         return;
     }
     imageStore(outDepth, p, vec4(depth));

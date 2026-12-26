@@ -15,6 +15,7 @@ public final class FrameInput {
     public static final int FLAG_STATIC_DEPTH = 1;
     public static final int FLAG_RAY_TRACING = 2;
     public static final int FLAG_REFLECTIONS = 4;
+    public static final int FLAG_SHADER_HAND = 8;
 
     static final int INV_VIEW_PROJ = 0;
     static final int VIEW_PROJ = 64;

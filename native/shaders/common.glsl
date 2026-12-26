@@ -8,6 +8,7 @@ const int MAX_ENTITY_BOXES = 64;
 const int FLAG_STATIC_DEPTH = 1;   // depth sebelum entity tersedia
 const int FLAG_RT           = 2;   // hasil ray tracing dipakai di composite
 const int FLAG_REFLECTIONS  = 4;
+const int FLAG_SHADER_HAND  = 8;   // shaderpack aktif: tangan ada di depth dunia
 
 layout(set = 0, binding = 0, std140) uniform FrameBlock {
     mat4 invViewProj;    // clip (dengan jitter) -> dunia relatif kamera

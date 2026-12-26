@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import id.fathi.raybridge.Raybridge;
 import id.fathi.raybridge.compat.Compatibility;
+import id.fathi.raybridge.compat.ShaderDepthVersion;
 import id.fathi.raybridge.config.RaybridgeConfig;
 import id.fathi.raybridge.dlss.DlssManager;
 import id.fathi.raybridge.dlss.DlssMode;
@@ -183,12 +184,14 @@ public final class FramePipeline {
             fail(mc, error);
             return false;
         }
+        ShaderDepthVersion.remember(main);
         destroyLowRes();
         if (useDlss) {
             lowRes = new TextureTarget(width, height, true, Minecraft.ON_OSX);
             if (needsStencil) {
                 lowRes.enableStencil();
             }
+            ShaderDepthVersion.makeUnique(lowRes, width, height, Minecraft.ON_OSX);
             lowRes.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
         }
         main.bindWrite(true); // membuat target baru melepas framebuffer yang sedang terpasang
@@ -308,6 +311,9 @@ public final class FramePipeline {
                 (level.getGameTime() % 24000L + partialTick) / 20.0F);
         entities.collect(mc, level, camera, partialTick, input);
         int flags = staticDepthReady ? FrameInput.FLAG_STATIC_DEPTH : 0;
+        if (Compatibility.shaderPackActive()) {
+            flags |= FrameInput.FLAG_SHADER_HAND;
+        }
         if (key.rayTracing()) {
             RayTracingManager.get().update(level, camera);
             flags |= FrameInput.FLAG_RAY_TRACING;
@@ -361,6 +367,7 @@ public final class FramePipeline {
 
     private void destroyLowRes() {
         if (lowRes != null) {
+            ShaderDepthVersion.remember(lowRes);
             lowRes.destroyBuffers();
             lowRes = null;
         }

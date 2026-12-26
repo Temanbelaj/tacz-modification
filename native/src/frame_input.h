@@ -12,6 +12,7 @@ enum FrameFlags : int32_t {
     kFlagStaticDepth = 1,
     kFlagRayTracing = 2,
     kFlagReflections = 4,
+    kFlagShaderHand = 8,
 };
 
 struct FrameUniforms {
